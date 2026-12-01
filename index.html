@@ -1,0 +1,2088 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roblox Detective AI — OSINT Platform</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0d1117;
+      --bg2: #161b22;
+      --bg3: #1c2128;
+      --border: #30363d;
+      --blue: #00d4ff;
+      --purple: #a855f7;
+      --green: #10b981;
+      --gold: #fbbf24;
+      --red: #ef4444;
+      --text: #e6edf3;
+      --text2: #8b949e;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .header {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .logo { font-size: 1.25rem; font-weight: 800; }
+    .logo span { color: var(--blue); }
+
+    .nav {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text2);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      border-bottom: 2px solid transparent;
+    }
+
+    .nav-btn:hover { color: var(--text); }
+    .nav-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    .main { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      color: var(--text2);
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input,
+    .form-select {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .form-input:focus,
+    .form-select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      border: none;
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .stat-label {
+      color: var(--text2);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-top: 0.5rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .user-card,
+    .verify-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      transition: all 0.2s;
+    }
+
+    .user-card { cursor: pointer; }
+    .user-card:hover { border-color: var(--blue); transform: translateY(-2px); }
+
+    .verify-card.exists { border-left: 3px solid var(--green); }
+    .verify-card.missing { border-left: 3px solid var(--text2); opacity: 0.75; }
+
+    .card-head {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--bg);
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .name { font-weight: 800; font-size: 0.98rem; }
+    .meta { color: var(--text2); font-size: 0.82rem; margin-top: 0.2rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      margin-top: 0.45rem;
+      margin-right: 0.35rem;
+    }
+
+    .badge-legacy { background: rgba(168, 85, 247, 0.18); color: var(--purple); }
+    .badge-limited { background: rgba(251, 191, 36, 0.18); color: var(--gold); }
+    .badge-hit { background: rgba(16, 185, 129, 0.18); color: var(--green); border: 1px solid var(--green); }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .field {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem;
+    }
+
+    .field-label {
+      font-size: 0.7rem;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .field-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-top: 0.25rem;
+      color: var(--blue);
+      word-break: break-word;
+    }
+
+    .field-value.gold { color: var(--gold); }
+    .bool-true { color: var(--green) !important; }
+    .bool-false { color: var(--red) !important; }
+
+    .summary {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      color: var(--text2);
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .tag {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .tag.gold { border-color: rgba(251, 191, 36, 0.45); color: var(--gold); }
+    .tag.green { border-color: rgba(16, 185, 129, 0.45); color: var(--green); }
+    .tag.red { border-color: rgba(239, 68, 68, 0.45); color: var(--red); }
+
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .log-line { margin-bottom: 0.25rem; }
+    .log-info { color: var(--blue); }
+    .log-success { color: var(--green); }
+    .log-warn { color: var(--gold); }
+    .log-error { color: var(--red); }
+
+    .debug-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      margin-top: 1rem;
+    }
+
+    .debug-stat {
+      display: inline-block;
+      margin-right: 1.25rem;
+      color: var(--text2);
+    }
+
+    .debug-stat strong { color: var(--green); }
+
+    .profile-head {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .profile-avatar {
+      width: 130px;
+      height: 130px;
+      border-radius: 14px;
+      background: var(--bg3);
+      overflow: hidden;
+      border: 2px solid var(--blue);
+      flex: 0 0 auto;
+    }
+
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .profile-main { flex: 1; min-width: 260px; }
+    .profile-name { font-size: 1.7rem; font-weight: 900; margin-bottom: 0.25rem; }
+    .profile-display { color: var(--text2); margin-bottom: 1rem; }
+
+    .profile-stats {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .profile-stat { text-align: center; }
+    .profile-stat-value { font-size: 1.2rem; font-weight: 800; color: var(--blue); }
+    .profile-stat-label { font-size: 0.72rem; color: var(--text2); text-transform: uppercase; }
+
+    .ai-box {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.06), rgba(168, 85, 247, 0.06));
+      border: 1px solid rgba(0, 212, 255, 0.35);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .ai-title {
+      color: var(--blue);
+      font-weight: 800;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ai-section { margin-bottom: 1rem; }
+    .ai-section strong { color: var(--green); }
+
+    .value-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .value-item {
+      text-align: center;
+      padding: 1rem;
+      background: var(--bg2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .value-item-value { font-size: 1.25rem; font-weight: 900; color: var(--gold); }
+    .value-item-label { font-size: 0.7rem; color: var(--text2); text-transform: uppercase; margin-top: 0.25rem; }
+
+    .note {
+      font-size: 0.78rem;
+      color: var(--text2);
+      margin-top: 0.6rem;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 9999;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      padding: 0.9rem 1.1rem;
+      border-radius: 10px;
+      max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    .toast.success { border-left-color: var(--green); }
+    .toast.error { border-left-color: var(--red); }
+    .toast.warn { border-left-color: var(--gold); }
+
+    .empty {
+      color: var(--text2);
+      padding: 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--bg2);
+    }
+
+    .password-result {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--text2);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .password-result.match { border-left-color: var(--green); }
+    .password-result.partial { border-left-color: var(--gold); }
+
+    @media (max-width: 768px) {
+      .main { padding: 1rem; }
+      .header { padding: 1rem; }
+      .profile-head { justify-content: center; text-align: center; }
+      .profile-stats { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo">🔍 Roblox <span>Detective AI</span></div>
+    <div style="color: var(--text2); font-size: 0.85rem;">OSINT Platform v8.2 — Single File</div>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-section="dashboard">📊 Painel</button>
+    <button class="nav-btn" data-section="search">🔎 Buscar Usuário</button>
+    <button class="nav-btn" data-section="generator">⚡ Gerador</button>
+    <button class="nav-btn" data-section="historical">📜 Contas Antigas</button>
+    <button class="nav-btn" data-section="profile">👤 Perfil</button>
+    <button class="nav-btn" data-section="ai">🧠 IA Pattern</button>
+    <button class="nav-btn" data-section="password">🔐 Lab Senhas</button>
+  </nav>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="section active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Pesquisas</div>
+          <div class="stat-value" id="statSearches">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Perfis</div>
+          <div class="stat-value" id="statProfiles">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Legacy</div>
+          <div class="stat-value" id="statLegacy">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">RAP Total</div>
+          <div class="stat-value" id="statRAP">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🤖 Assistente</div>
+        <div id="aiLog" class="log-box">
+          <div class="log-line log-info">[SISTEMA] Roblox Detective AI carregado.</div>
+          <div class="log-line log-info">[SISTEMA] Use um servidor local para evitar bloqueio de file://.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📡 APIs e Proxies</div>
+
+        <div class="form-group">
+          <label for="customProxy">Proxy personalizado (opcional)</label>
+          <input
+            id="customProxy"
+            class="form-input"
+            type="text"
+            placeholder="https://seu-proxy.com/?url={url}"
+          />
+          <div class="note">
+            Se os proxies públicos falharem, use um proxy próprio. Coloque <strong>{url}</strong> onde a URL codificada deve entrar.
+            Exemplo: <strong>https://meu-proxy.com/?url={url}</strong>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" id="btnTestProxies">🔌 Testar Proxies</button>
+
+        <div id="apiStatus" style="margin-top: 1rem;">Verificando...</div>
+        <div id="proxyTable" class="debug-box" style="display:none;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🔧 Debug Automático</div>
+        <div class="debug-box">
+          <span class="debug-stat">Requisições: <strong id="debugRequests">0</strong></span>
+          <span class="debug-stat">Sucesso: <strong id="debugSuccess">0</strong></span>
+          <span class="debug-stat">Erros: <strong id="debugErrors">0</strong></span>
+          <span class="debug-stat">Retries: <strong id="debugRetries">0</strong></span>
+          <span class="debug-stat">Taxa: <strong id="debugRate">0%</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section id="search" class="section">
+      <div class="panel">
+        <div class="panel-title">🔎 Pesquisa Real</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="searchInput">Username</label>
+            <input id="searchInput" class="form-input" type="text" placeholder="ex: gabriel123" />
+          </div>
+          <div class="form-group">
+            <label for="searchYear">Filtro de ano</label>
+            <select id="searchYear" class="form-select">
+              <option value="0">Sem filtro</option>
+              <option value="2010">2010 ou anterior</option>
+              <option value="2015">2015 ou anterior</option>
+              <option value="2016">2016 ou anterior</option>
+              <option value="2018">2018 ou anterior</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" id="btnSearch">🔍 Pesquisar</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📋 Resultados</div>
+        <div id="searchResults" class="results-grid"></div>
+      </div>
+    </section>
+
+    <!-- GENERATOR -->
+    <section id="generator" class="section">
+      <div class="panel">
+        <div class="panel-title">⚡ Gerador de Variações</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="genInput">Base</label>
+            <input id="genInput" class="form-input" type="text" placeholder="ex: gabriel123" />
+          </div>
+          <div class="form-group">
+            <label for="genMax">Máximo</label>
+            <input id="genMax" class="form-input" type="number" value="500" min="10" max="10000" />
+          </div>
+          <div class="form-group">
+            <label for="genStyle">Estilo</label>
+            <select id="genStyle" class="form-select">
+              <option value="all">Todos</option>
+              <option value="easy">Credenciais fáceis</option>
+              <option value="xx">xX 2008-2015</option>
+              <option value="numeric">Numérico</option>
+              <option value="gamer">Gamer</option>
+              <option value="year">Ano</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" id="btnGenerate">⚡ Gerar</button>
+        <button class="btn btn-secondary" id="btnExport">📥 Exportar</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📊 Lista</div>
+        <div id="genResults" style="max-height: 420px; overflow-y: auto;"></div>
+      </div>
+    </section>
+
+    <!-- HISTORICAL -->
+    <section id="historical" class="section">
+      <div class="panel">
+        <div class="panel-title">📜 Contas Antigas — Gerar e Verificar</div>
+        <p class="note" style="margin-bottom: 1rem;">
+          Digita um nome base. A IA gera variações tipo <strong>gabriel123</strong>, <strong>xXgabrielxX</strong>,
+          <strong>gamergabriel123</strong>, <strong>123gabriel</strong>. Depois checa no Roblox e mostra:
+          RAP, limiteds, chapéu de e-mail verificado True/False, summary e estimativa de Robux por inventário público.
+        </p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="histBase">Nome base</label>
+            <input id="histBase" class="form-input" type="text" placeholder="ex: gabriel123" />
+          </div>
+          <div class="form-group">
+            <label for="histStyle">Credenciais</label>
+            <select id="histStyle" class="form-select">
+              <option value="easy">Credenciais fáceis</option>
+              <option value="xx">xX 2008-2015</option>
+              <option value="gamer">Gamer</option>
+              <option value="numeric">Numérico</option>
+              <option value="all">Todos</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="histMaxGen">Variações a gerar</label>
+            <input id="histMaxGen" class="form-input" type="number" value="80" min="5" max="500" />
+          </div>
+          <div class="form-group">
+            <label for="histMaxVerify">Checar no Roblox</label>
+            <input id="histMaxVerify" class="form-input" type="number" value="12" min="1" max="30" />
+          </div>
+          <div class="form-group">
+            <label for="histYear">Ano máximo</label>
+            <select id="histYear" class="form-select">
+              <option value="0">Sem filtro</option>
+              <option value="2018">2018 ou anterior</option>
+              <option value="2016">2016 ou anterior</option>
+              <option value="2015" selected>2015 ou anterior</option>
+              <option value="2010">2010 ou anterior</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn" id="btnHistorical">📜 Gerar e Verificar</button>
+        <div id="histProgress" class="note" style="margin-top: 1rem;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">🏆 Contas Encontradas</div>
+        <div id="histResults"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile" class="section">
+      <div class="panel">
+        <div class="panel-title">👤 Investigar Perfil</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="profileInput">ID ou username</label>
+            <input id="profileInput" class="form-input" type="text" placeholder="ex: 1 ou gabriel123" />
+          </div>
+        </div>
+        <button class="btn" id="btnProfile">🔍 Investigar</button>
+      </div>
+
+      <div id="profileOutput"></div>
+    </section>
+
+    <!-- AI PATTERN -->
+    <section id="ai" class="section">
+      <div class="panel">
+        <div class="panel-title">🧠 IA Pattern Intelligence</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="aiInput">Username/padrão</label>
+            <input id="aiInput" class="form-input" type="text" placeholder="ex: xXalbertxX123" />
+          </div>
+        </div>
+        <button class="btn" id="btnAI">🧠 Analisar</button>
+      </div>
+
+      <div id="aiOutput"></div>
+    </section>
+
+    <!-- PASSWORD LAB -->
+    <section id="password" class="section">
+      <div class="panel">
+        <div class="panel-title">🔐 Laboratório de Senhas — Educacional</div>
+        <p class="note" style="margin-bottom: 1rem;">
+          Módulo local e isolado. Gera wordlist educacional a partir de um username fictício e analisa previsibilidade,
+          entropia e padrões. Não realiza login, não testa contas reais e não exporta candidatos para ataque.
+        </p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pwdTarget">Username fictício</label>
+            <input id="pwdTarget" class="form-input" type="text" placeholder="ex: gabriel123" />
+          </div>
+          <div class="form-group">
+            <label for="pwdTest">Senha fictícia</label>
+            <input id="pwdTest" class="form-input" type="text" placeholder="ex: gabriel123!" />
+          </div>
+        </div>
+
+        <button class="btn" id="btnPwdAnalyze">🔐 Analisar</button>
+        <button class="btn btn-secondary" id="btnPwdWordlist">📊 Gerar Wordlist</button>
+      </div>
+
+      <div id="pwdOutput"></div>
+    </section>
+  </main>
+
+  <script>
+    // ========================================================
+    // ROBLOX DETECTIVE AI — SINGLE FILE ENGINE v8.2
+    // ========================================================
+
+    const DEFAULT_PROXIES = [
+      {
+        name: "corsproxy.io",
+        build: (u) => "https://corsproxy.io/?" + encodeURIComponent(u)
+      },
+      {
+        name: "allorigins",
+        build: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u)
+      },
+      {
+        name: "codetabs",
+        build: (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u)
+      },
+      {
+        name: "corsfix",
+        build: (u) => "https://proxy.corsfix.com/?" + encodeURIComponent(u)
+      },
+      {
+        name: "direct",
+        build: (u) => u
+      }
+    ];
+
+    let activeProxyName = null;
+
+    const debug = { requests: 0, success: 0, errors: 0, retries: 0 };
+    const state = { searches: 0, profiles: 0, legacy: 0, rap: 0 };
+
+    const VERIFIED_HINTS = [
+      "verified",
+      "verificado",
+      "email verified",
+      "green verified",
+      "verified badge"
+    ];
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function updateDebug() {
+      const q = (id) => document.getElementById(id);
+      if (q("debugRequests")) q("debugRequests").textContent = debug.requests;
+      if (q("debugSuccess")) q("debugSuccess").textContent = debug.success;
+      if (q("debugErrors")) q("debugErrors").textContent = debug.errors;
+      if (q("debugRetries")) q("debugRetries").textContent = debug.retries;
+      if (q("debugRate")) {
+        const rate = debug.requests > 0 ? ((debug.success / debug.requests) * 100).toFixed(1) : "0.0";
+        q("debugRate").textContent = rate + "%";
+      }
+    }
+
+    function getProxies() {
+      const list = [...DEFAULT_PROXIES];
+      const input = document.getElementById("customProxy");
+      const raw = input?.value.trim();
+
+      if (raw) {
+        let build;
+        if (raw.includes("{url}")) {
+          build = (u) => raw.replace("{url}", encodeURIComponent(u));
+        } else if (raw.includes("?") || raw.endsWith("=")) {
+          build = (u) => raw + encodeURIComponent(u);
+        } else {
+          build = (u) => raw + u;
+        }
+        list.unshift({ name: "custom", build });
+      }
+
+      return list;
+    }
+
+    function proxyOrder(list) {
+      const indexes = list.map((_, i) => i);
+      if (!activeProxyName) return indexes;
+
+      const activeIndex = list.findIndex((p) => p.name === activeProxyName);
+      if (activeIndex < 0) return indexes;
+
+      return [activeIndex, ...indexes.filter((i) => i !== activeIndex)];
+    }
+
+    async function fetchWithTimeout(url, ms = 9000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+
+      try {
+        const resp = await fetch(url, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" }
+        });
+        clearTimeout(timer);
+        return resp;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function robloxRequest(targetUrl, params = {}) {
+      debug.requests++;
+      updateDebug();
+
+      const url = new URL(targetUrl);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.append(key, value);
+        }
+      });
+
+      const finalUrl = url.toString();
+      const list = getProxies();
+      const order = proxyOrder(list);
+
+      for (const idx of order) {
+        const proxy = list[idx];
+
+        try {
+          const resp = await fetchWithTimeout(proxy.build(finalUrl), 9000);
+
+          if (resp.status === 404) {
+            debug.success++;
+            updateDebug();
+            return { ok: false, notFound: true, status: 404, proxy: proxy.name };
+          }
+
+          if (resp.status === 429) {
+            debug.retries++;
+            updateDebug();
+            await sleep(1500 + Math.random() * 1500);
+            continue;
+          }
+
+          if (!resp.ok) continue;
+
+          const text = await resp.text();
+          let data = null;
+
+          try {
+            data = JSON.parse(text);
+          } catch {
+            continue;
+          }
+
+          activeProxyName = proxy.name;
+          debug.success++;
+          updateDebug();
+
+          return { ok: true, data, status: resp.status, proxy: proxy.name };
+        } catch {
+          debug.errors++;
+          updateDebug();
+        }
+      }
+
+      debug.errors++;
+      updateDebug();
+
+      return { ok: false, networkFail: true, status: 0 };
+    }
+
+    function normalizeUserPayload(payload) {
+      if (!payload) return null;
+
+      if (typeof payload.id === "number" && payload.name) return payload;
+      if (payload.user && typeof payload.user.id === "number") return payload.user;
+      if (Array.isArray(payload) && payload[0]?.id) return payload[0];
+      if (payload.data && Array.isArray(payload.data) && payload.data[0]?.id) return payload.data[0];
+
+      return null;
+    }
+
+    class RobloxAPI {
+      static async searchUsers(query) {
+        const r = await robloxRequest("https://users.roblox.com/v1/users/search", {
+          keyword: query,
+          limit: 25
+        });
+        return r.ok ? r.data : null;
+      }
+
+      static async getUserByIdResult(id) {
+        return robloxRequest(`https://users.roblox.com/v1/users/${id}`);
+      }
+
+      static async getUserById(id) {
+        const r = await this.getUserByIdResult(id);
+        return r.ok ? r.data : null;
+      }
+
+      static async getByUsernameResult(username) {
+        return robloxRequest("https://users.roblox.com/v1/get-by-username", { username });
+      }
+
+      static async resolveUsernameDetailed(username) {
+        const byName = await this.getByUsernameResult(username);
+
+        if (byName.networkFail) {
+          return { user: null, notFound: false, networkFail: true };
+        }
+
+        let basic = byName.ok ? normalizeUserPayload(byName.data) : null;
+        let notFound = byName.notFound === true || (byName.ok && !basic);
+
+        if (!basic && !notFound) {
+          const search = await robloxRequest("https://users.roblox.com/v1/users/search", {
+            keyword: username,
+            limit: 25
+          });
+
+          if (search.ok) {
+            const arr = search.data?.data || [];
+            const exact = arr.find((u) => String(u.name || "").toLowerCase() === String(username).toLowerCase());
+            if (exact) basic = normalizeUserPayload(exact);
+            else notFound = true;
+          } else if (search.networkFail) {
+            return { user: null, notFound: false, networkFail: true };
+          } else if (search.notFound) {
+            notFound = true;
+          }
+        }
+
+        if (!basic) {
+          return { user: null, notFound, networkFail: false };
+        }
+
+        const fullResp = await this.getUserByIdResult(basic.id);
+        const full = fullResp.ok ? fullResp.data : basic;
+
+        return {
+          user: full,
+          notFound: false,
+          networkFail: Boolean(fullResp.networkFail && !full)
+        };
+      }
+
+      static async getThumbnail(userId) {
+        const r = await robloxRequest("https://thumbnails.roblox.com/v1/users/avatar", {
+          userIds: userId,
+          size: "150x150",
+          format: "Png"
+        });
+        return r.ok ? r.data?.data?.[0]?.imageUrl || null : null;
+      }
+
+      static async getFriendsCount(userId) {
+        const r = await robloxRequest(`https://friends.roblox.com/v1/users/${userId}/friends/count`);
+        return r.ok ? Number(r.data?.count ?? 0) : 0;
+      }
+
+      static async getFollowersCount(userId) {
+        const r = await robloxRequest(`https://users.roblox.com/v1/users/${userId}/followers/count`);
+        return r.ok ? Number(r.data?.count ?? 0) : 0;
+      }
+
+      static async getFollowingCount(userId) {
+        const r = await robloxRequest(`https://users.roblox.com/v1/users/${userId}/followings/count`);
+        return r.ok ? Number(r.data?.count ?? 0) : 0;
+      }
+
+      static async getCollectibles(userId) {
+        const items = [];
+        let cursor = "";
+
+        for (let page = 0; page < 3; page++) {
+          const params = { limit: 100, sortOrder: "Desc" };
+          if (cursor) params.cursor = cursor;
+
+          const r = await robloxRequest(`https://inventory.roblox.com/v1/users/${userId}/assets/collectibles`, params);
+          if (!r.ok) break;
+
+          const data = r.data?.data || [];
+          items.push(...data);
+
+          cursor = r.data?.nextPageCursor || "";
+          if (!cursor) break;
+
+          await sleep(250);
+        }
+
+        return items;
+      }
+
+      static async getHats(userId) {
+        const r = await robloxRequest(`https://inventory.roblox.com/v2/users/${userId}/inventory`, {
+          assetTypeId: 8,
+          limit: 100,
+          sortOrder: "Asc"
+        });
+        return r.ok ? r.data?.data || [] : [];
+      }
+    }
+
+    class AIEngine {
+      static shannonEntropy(str) {
+        if (!str) return 0;
+        const freq = {};
+        for (const ch of str) freq[ch] = (freq[ch] || 0) + 1;
+        const len = str.length;
+        return -Object.values(freq).reduce((sum, count) => {
+          const p = count / len;
+          return sum + p * Math.log2(p);
+        }, 0);
+      }
+
+      static analyzeUsername(username) {
+        const input = String(username || "");
+        const analysis = {
+          input,
+          length: input.length,
+          entropy: this.shannonEntropy(input),
+          patterns: [],
+          predictability: 0,
+          facts: [],
+          hypotheses: []
+        };
+
+        if (/^[a-z]+$/i.test(input)) analysis.patterns.push("Apenas letras");
+        if (/[0-9]/.test(input)) analysis.patterns.push("Contém números");
+        if (/^xX.*xX$|^Xx.*Xx$/i.test(input)) analysis.patterns.push("Wrapper xX — era 2008-2015");
+        if (/[0-9]{4}$/.test(input)) {
+          analysis.patterns.push("Sufixo de ano");
+          const year = input.match(/([0-9]{4})$/)?.[1];
+          if (year) analysis.hypotheses.push(`O sufixo "${year}" pode indicar ano de nascimento ou criação.`);
+        }
+        if (/_(official|real|pro|gaming)$/i.test(input)) analysis.patterns.push("Sufixo moderno");
+        if (/^[A-Z][a-z]+[A-Z]/.test(input)) analysis.patterns.push("CamelCase");
+        if (input.length < 8) analysis.patterns.push("Username curto");
+        if (input.length > 15) analysis.patterns.push("Username longo");
+
+        let score = 0;
+        if (analysis.patterns.includes("Apenas letras")) score += 20;
+        if (analysis.patterns.includes("Contém números")) score += 15;
+        if (input.length < 8) score += 15;
+        if (analysis.entropy < 3) score += 20;
+        if (analysis.patterns.includes("Wrapper xX — era 2008-2015")) score += 10;
+
+        analysis.predictability = Math.min(100, score);
+
+        analysis.facts.push(`Comprimento: ${analysis.length} caracteres.`);
+        analysis.facts.push(`Entropia de Shannon: ${analysis.entropy.toFixed(3)} bits/char.`);
+        analysis.facts.push(`Padrões detectados: ${analysis.patterns.length}.`);
+
+        if (analysis.predictability > 60) {
+          analysis.hypotheses.push("O nome segue padrões comuns e previsíveis.");
+        }
+
+        if (analysis.entropy < 2.5) {
+          analysis.hypotheses.push("Baixa entropia indica repetição ou estrutura simples.");
+        }
+
+        return analysis;
+      }
+
+      static generateVariations(base, maxCount, style = "all") {
+        const results = new Set();
+        const clean = String(base || "").replace(/[^a-zA-Z0-9]/g, "");
+        const alpha = clean.replace(/[0-9]/g, "").toLowerCase();
+        const nums = clean.replace(/[a-zA-Z]/g, "");
+
+        if (!alpha && !nums) return [];
+
+        results.add(clean.toLowerCase());
+        results.add(clean);
+        results.add(alpha);
+        if (nums) results.add(alpha + nums);
+
+        const push = (v) => {
+          if (v && v.length >= 3 && v.length <= 20) results.add(v);
+        };
+
+        if (style === "all" || style === "easy" || style === "xx") {
+          push("xX" + alpha + "Xx");
+          push("Xx" + alpha + "xX");
+          push("xX_" + alpha + "_xX");
+          push("xX" + alpha + "123Xx");
+          push("xX" + alpha + (nums || "123") + "Xx");
+        }
+
+        if (style === "all" || style === "easy" || style === "numeric") {
+          push(alpha + "123");
+          push(alpha + "1234");
+          push(alpha + "12345");
+          push("123" + alpha);
+          push(alpha + "456");
+          push(alpha + "789");
+          push(alpha + "_123");
+
+          for (let i = 0; i < 999 && results.size < maxCount; i++) {
+            push(alpha + i);
+          }
+        }
+
+        if (style === "all" || style === "easy" || style === "gamer") {
+          const prefixes = ["pro", "gamer", "elite", "dark", "shadow", "neo", "cyber", "mr", "the", "real"];
+          const suffixes = ["gamer", "pro", "official", "real", "hd", "yt", "tv", "x", "z"];
+
+          for (const pre of prefixes) {
+            if (results.size >= maxCount) break;
+            push(pre + alpha);
+            push(pre + alpha + "123");
+            push(pre + "_" + alpha);
+          }
+
+          for (const suf of suffixes) {
+            if (results.size >= maxCount) break;
+            push(alpha + suf);
+            push(alpha + suf + "123");
+            push(alpha + "_" + suf);
+          }
+
+          push("gamer" + alpha + "123");
+          push(alpha + "gamer" + "456");
+          push("gamer" + alpha);
+          push(alpha + "gamer");
+        }
+
+        if (style === "all" || style === "year") {
+          for (let y = 2000; y <= 2026 && results.size < maxCount; y++) {
+            push(alpha + y);
+            push(alpha + "_" + y);
+          }
+        }
+
+        return Array.from(results).slice(0, maxCount);
+      }
+    }
+
+    class PasswordLab {
+      static baseList = [
+        "123456", "password", "123456789", "12345", "12345678",
+        "qwerty", "1234567", "111111", "123123", "1234567890",
+        "admin", "letmein", "welcome", "monkey", "master",
+        "dragon", "login", "princess", "football", "shadow"
+      ];
+
+      static generateWordlist(targetUsername, maxCount = 1000) {
+        const results = new Set();
+        const base = String(targetUsername || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const alpha = base.replace(/[0-9]/g, "");
+        const nums = base.replace(/[a-z]/g, "");
+
+        this.baseList.forEach((w) => results.add(w));
+
+        if (base) results.add(base);
+        if (alpha) {
+          results.add(alpha);
+          results.add(alpha + "123");
+          results.add(alpha + "1234");
+          results.add(alpha + "12345");
+          results.add("123" + alpha);
+          results.add(alpha + "!");
+          results.add(alpha + "!!");
+          results.add(alpha + "123!");
+          results.add(alpha + "@123");
+          results.add(alpha.charAt(0).toUpperCase() + alpha.slice(1) + "123");
+        }
+
+        if (nums && alpha) {
+          results.add(alpha + nums);
+          results.add(alpha + nums + "!");
+        }
+
+        for (let y = 2000; y <= 2026; y++) {
+          if (alpha) {
+            results.add(alpha + y);
+            results.add(y + alpha);
+          }
+        }
+
+        const leetMap = { a: "4", e: "3", i: "1", o: "0", s: "5", t: "7" };
+        let leet = base;
+        for (const [k, v] of Object.entries(leetMap)) {
+          leet = leet.replace(new RegExp(k, "g"), v);
+        }
+
+        if (leet) {
+          results.add(leet);
+          results.add(leet + "!");
+        }
+
+        return Array.from(results).slice(0, maxCount);
+      }
+
+      static evaluate(password, wordlist) {
+        const pwd = String(password || "").toLowerCase();
+        const exact = [];
+        const partial = [];
+
+        for (const word of wordlist) {
+          if (word === pwd) exact.push(word);
+          else if (pwd.includes(word) || word.includes(pwd)) partial.push(word);
+        }
+
+        return {
+          exact,
+          partial: partial.slice(0, 20),
+          total: wordlist.length,
+          matched: exact.length > 0
+        };
+      }
+
+      static entropy(password) {
+        let pool = 0;
+        if (/[a-z]/.test(password)) pool += 26;
+        if (/[A-Z]/.test(password)) pool += 26;
+        if (/[0-9]/.test(password)) pool += 10;
+        if (/[^a-zA-Z0-9]/.test(password)) pool += 32;
+        return password.length * Math.log2(pool || 1);
+      }
+
+      static analyze(password) {
+        const pwd = String(password || "");
+        const ent = this.entropy(pwd);
+
+        const analysis = {
+          length: pwd.length,
+          entropy: ent,
+          hasLower: /[a-z]/.test(pwd),
+          hasUpper: /[A-Z]/.test(pwd),
+          hasNum: /[0-9]/.test(pwd),
+          hasSpecial: /[^a-zA-Z0-9]/.test(pwd),
+          patterns: [],
+          strength: "Muito fraca",
+          strengthColor: "var(--red)"
+        };
+
+        if (/^[a-z]+$/i.test(pwd)) analysis.patterns.push("Apenas letras");
+        if (/^[0-9]+$/.test(pwd)) analysis.patterns.push("Apenas números");
+        if (/123|abc|qwerty/i.test(pwd)) analysis.patterns.push("Sequência comum");
+        if (/(.)\1{2,}/.test(pwd)) analysis.patterns.push("Caracteres repetidos");
+        if (pwd.length < 8) analysis.patterns.push("Curta demais");
+
+        if (ent > 80) {
+          analysis.strength = "Muito forte";
+          analysis.strengthColor = "var(--green)";
+        } else if (ent > 60) {
+          analysis.strength = "Forte";
+          analysis.strengthColor = "var(--green)";
+        } else if (ent > 40) {
+          analysis.strength = "Moderada";
+          analysis.strengthColor = "var(--gold)";
+        } else if (ent > 25) {
+          analysis.strength = "Fraca";
+          analysis.strengthColor = "var(--gold)";
+        }
+
+        return analysis;
+      }
+    }
+
+    function detectVerifiedHat(hats, collectibles) {
+      const scan = [...(hats || []), ...(collectibles || [])];
+      for (const item of scan) {
+        const name = String(item?.name || "").toLowerCase();
+        if (VERIFIED_HINTS.some((hint) => name.includes(hint))) return true;
+      }
+      return false;
+    }
+
+    function computeInventoryValue(collectibles) {
+      let rap = 0;
+      let limited = 0;
+
+      for (const item of collectibles || []) {
+        const price = Number(item?.recentAveragePrice || 0);
+        rap += price;
+        if (price > 0 || item?.isLimited) limited++;
+      }
+
+      return { rap, limited, spendEstimate: rap };
+    }
+
+    const UI = {
+      toast(message, type = "info") {
+        const old = document.querySelector(".toast");
+        if (old) old.remove();
+
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        el.textContent = message;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3500);
+      },
+
+      log(message, type = "info") {
+        const box = document.getElementById("aiLog");
+        if (!box) return;
+
+        const line = document.createElement("div");
+        line.className = `log-line log-${type}`;
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+        box.appendChild(line);
+        box.scrollTop = box.scrollHeight;
+      },
+
+      updateStats() {
+        const q = (id) => document.getElementById(id);
+        if (q("statSearches")) q("statSearches").textContent = state.searches;
+        if (q("statProfiles")) q("statProfiles").textContent = state.profiles;
+        if (q("statLegacy")) q("statLegacy").textContent = state.legacy;
+        if (q("statRAP")) q("statRAP").textContent = state.rap.toLocaleString("pt-BR");
+      }
+    };
+
+    function avatarUrl(name) {
+      return `https://api.dicebear.com/7.0/identicon/${encodeURIComponent(name || "user")}.png`;
+    }
+
+    // Navigation
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.section)?.classList.add("active");
+      });
+    });
+
+    // Search
+    document.getElementById("btnSearch").addEventListener("click", async () => {
+      const query = document.getElementById("searchInput").value.trim();
+      if (!query) return UI.toast("Digite um username.", "warn");
+
+      const yearFilter = Number(document.getElementById("searchYear").value || 0);
+      const resultsEl = document.getElementById("searchResults");
+
+      resultsEl.innerHTML = `<div class="empty"><span class="spinner"></span> Pesquisando...</div>`;
+      state.searches++;
+      UI.updateStats();
+      UI.log(`Pesquisando "${query}"...`);
+
+      let users = [];
+
+      const searchData = await RobloxAPI.searchUsers(query);
+      if (searchData?.data) users = searchData.data;
+
+      if (!users.length) {
+        const resolved = await RobloxAPI.resolveUsernameDetailed(query);
+
+        if (resolved.networkFail) {
+          resultsEl.innerHTML = `<div class="empty" style="color: var(--red);">API/proxy indisponível. Teste os proxies no Painel.</div>`;
+          UI.log("Pesquisa falhou: proxy/API indisponível.", "error");
+          return;
+        }
+
+        if (resolved.user) users = [resolved.user];
+      }
+
+      if (!users.length) {
+        resultsEl.innerHTML = `<div class="empty">Nenhum resultado. Se a busca ampla estiver bloqueada, tente o username exato.</div>`;
+        return;
+      }
+
+      if (yearFilter > 0) {
+        users = users.filter((u) => {
+          const year = u.created ? new Date(u.created).getFullYear() : 9999;
+          return year <= yearFilter;
+        });
+      }
+
+      state.profiles += users.length;
+      state.legacy += users.filter((u) => u.created && new Date(u.created).getFullYear() < 2016).length;
+      UI.updateStats();
+
+      resultsEl.innerHTML = "";
+
+      for (const user of users) {
+        const card = document.createElement("div");
+        card.className = "user-card";
+        card.onclick = () => {
+          document.getElementById("profileInput").value = user.id;
+          document.querySelector('[data-section="profile"]').click();
+          document.getElementById("btnProfile").click();
+        };
+
+        const year = user.created ? new Date(user.created).getFullYear() : "???";
+        const isLegacy = user.created && year < 2016;
+
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="avatar"><img src="${avatarUrl(user.name)}" alt=""></div>
+            <div>
+              <div class="name">${escapeHtml(user.name || "Unknown")}</div>
+              <div class="meta">@${escapeHtml(user.displayName || "-")} • ID: ${escapeHtml(String(user.id || "-"))}</div>
+              <div class="meta">Criado em ${escapeHtml(String(year))}</div>
+              ${isLegacy ? '<span class="badge badge-legacy">LEGADO</span>' : ""}
+            </div>
+          </div>
+        `;
+
+        resultsEl.appendChild(card);
+      }
+
+      UI.log(`${users.length} usuário(s) encontrado(s).`, "success");
+    });
+
+    // Profile
+    document.getElementById("btnProfile").addEventListener("click", async () => {
+      const query = document.getElementById("profileInput").value.trim();
+      if (!query) return UI.toast("Digite um ID ou username.", "warn");
+
+      const output = document.getElementById("profileOutput");
+      output.innerHTML = `<div class="panel"><span class="spinner"></span> Investigando...</div>`;
+
+      let user = null;
+
+      if (/^\d+$/.test(query)) {
+        const r = await RobloxAPI.getUserByIdResult(query);
+
+        if (r.networkFail) {
+          output.innerHTML = `<div class="panel" style="color: var(--red);">API/proxy indisponível. Teste os proxies no Painel.</div>`;
+          return;
+        }
+
+        if (!r.ok || !r.data) {
+          output.innerHTML = `<div class="panel" style="color: var(--red);">Usuário não encontrado.</div>`;
+          return;
+        }
+
+        user = r.data;
+      } else {
+        const resolved = await RobloxAPI.resolveUsernameDetailed(query);
+
+        if (resolved.networkFail) {
+          output.innerHTML = `<div class="panel" style="color: var(--red);">API/proxy indisponível. Teste os proxies no Painel.</div>`;
+          return;
+        }
+
+        if (!resolved.user) {
+          output.innerHTML = `<div class="panel" style="color: var(--red);">Usuário não encontrado.</div>`;
+          return;
+        }
+
+        user = resolved.user;
+      }
+
+      state.profiles++;
+
+      const createdDate = user.created ? new Date(user.created) : null;
+      const year = createdDate ? createdDate.getFullYear() : null;
+      const ageYears = createdDate ? ((Date.now() - createdDate) / (1000 * 60 * 60 * 24 * 365)).toFixed(1) : "?";
+      const isLegacy = createdDate ? year < 2016 : false;
+
+      if (isLegacy) state.legacy++;
+
+      UI.log(`Carregando perfil de ${user.name || query}...`);
+
+      const [avatar, friends, followers, following, collectibles, hats] = await Promise.all([
+        RobloxAPI.getThumbnail(user.id),
+        RobloxAPI.getFriendsCount(user.id),
+        RobloxAPI.getFollowersCount(user.id),
+        RobloxAPI.getFollowingCount(user.id),
+        RobloxAPI.getCollectibles(user.id),
+        RobloxAPI.getHats(user.id)
+      ]);
+
+      const inv = computeInventoryValue(collectibles);
+      const verified = detectVerifiedHat(hats, collectibles);
+
+      state.rap += inv.rap;
+      UI.updateStats();
+
+      const ai = AIEngine.analyzeUsername(user.name || query);
+
+      output.innerHTML = `
+        <div class="panel">
+          <div class="profile-head">
+            <div class="profile-avatar">
+              <img src="${avatar || avatarUrl(user.name)}" alt="">
+            </div>
+            <div class="profile-main">
+              <div class="profile-name">
+                ${escapeHtml(user.name || "Unknown")}
+                ${isLegacy ? '<span class="badge badge-legacy">LEGADO</span>' : ""}
+                ${inv.limited > 0 ? `<span class="badge badge-limited">💎 ${inv.limited} LIMITEDS</span>` : ""}
+                ${verified ? '<span class="badge badge-hit">✓ VERIFICADO</span>' : ""}
+              </div>
+              <div class="profile-display">@${escapeHtml(user.displayName || "-")}</div>
+
+              <div class="profile-stats">
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${escapeHtml(String(user.id || "-"))}</div>
+                  <div class="profile-stat-label">ID</div>
+                </div>
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${createdDate ? createdDate.toLocaleDateString("pt-BR") : "N/A"}</div>
+                  <div class="profile-stat-label">Criado</div>
+                </div>
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${escapeHtml(String(ageYears))}a</div>
+                  <div class="profile-stat-label">Idade</div>
+                </div>
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${friends}</div>
+                  <div class="profile-stat-label">Amigos</div>
+                </div>
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${followers}</div>
+                  <div class="profile-stat-label">Seguidores</div>
+                </div>
+                <div class="profile-stat">
+                  <div class="profile-stat-value">${following}</div>
+                  <div class="profile-stat-label">Seguindo</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${user.description ? `<div class="summary"><strong>Bio:</strong> ${escapeHtml(user.description)}</div>` : ""}
+        </div>
+
+        <div class="ai-box">
+          <div class="ai-title">🧠 Análise de IA</div>
+
+          <div class="ai-section">
+            <strong>Fatos confirmados</strong>
+            <ul style="margin-left: 1.25rem; margin-top: 0.5rem;">
+              ${ai.facts.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="ai-section">
+            <strong>Padrões</strong>
+            <div class="tag-list">
+              ${ai.patterns.map((p) => `<span class="tag">${escapeHtml(p)}</span>`).join("") || '<span class="tag">Nenhum padrão específico</span>'}
+            </div>
+          </div>
+
+          <div class="ai-section">
+            <strong>Métricas</strong>
+            <ul style="margin-left: 1.25rem; margin-top: 0.5rem;">
+              <li>Previsibilidade: ${ai.predictability}%</li>
+              <li>Entropia: ${ai.entropy.toFixed(3)} bits/char</li>
+            </ul>
+          </div>
+
+          ${ai.hypotheses.length ? `
+            <div class="ai-section">
+              <strong style="color: var(--gold);">Hipóteses</strong>
+              <ul style="margin-left: 1.25rem; margin-top: 0.5rem;">
+                ${ai.hypotheses.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      UI.log(`Perfil carregado: ${user.name || query}.`, "success");
+    });
+
+    // Generator
+    let generatedList = [];
+
+    document.getElementById("btnGenerate").addEventListener("click", () => {
+      const base = document.getElementById("genInput").value.trim();
+      if (!base) return UI.toast("Digite uma base.", "warn");
+
+      const max = Number(document.getElementById("genMax").value || 500);
+      const style = document.getElementById("genStyle").value || "all";
+      const variations = AIEngine.generateVariations(base, max, style);
+
+      generatedList = variations;
+
+      const resultsEl = document.getElementById("genResults");
+      resultsEl.innerHTML = variations.length
+        ? variations.map((v) => `<span class="tag">${escapeHtml(v)}</span>`).join(" ")
+        : '<div class="empty">Nenhuma variação gerada.</div>';
+
+      UI.log(`${variations.length} variações geradas para "${base}".`, "success");
+      UI.toast(`${variations.length} variações geradas.`, "success");
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      if (!generatedList.length) return UI.toast("Gere variações primeiro.", "warn");
+
+      const blob = new Blob([generatedList.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "variacoes.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+
+      UI.toast("Lista exportada.", "success");
+    });
+
+    // Historical / Auto verify
+    document.getElementById("btnHistorical").addEventListener("click", async () => {
+      const base = document.getElementById("histBase").value.trim();
+      if (!base) return UI.toast("Digite um nome base.", "warn");
+
+      const style = document.getElementById("histStyle").value || "easy";
+      const maxGen = Number(document.getElementById("histMaxGen").value || 80);
+      const maxVerify = Math.min(Number(document.getElementById("histMaxVerify").value || 12), 30);
+      const yearFilter = Number(document.getElementById("histYear").value || 0);
+
+      const btn = document.getElementById("btnHistorical");
+      const progressEl = document.getElementById("histProgress");
+      const resultsEl = document.getElementById("histResults");
+
+      btn.disabled = true;
+      resultsEl.innerHTML = "";
+      progressEl.textContent = "Gerando variações...";
+
+      const variations = AIEngine.generateVariations(base, maxGen, style);
+      UI.log(`Geradas ${variations.length} variações. Checando até ${maxVerify} no Roblox...`);
+
+      let checked = 0;
+      let found = 0;
+      let consecutiveNetworkFail = 0;
+
+      for (const username of variations) {
+        if (checked >= maxVerify) break;
+
+        checked++;
+        progressEl.textContent = `Checando ${checked}/${maxVerify}: ${username}`;
+
+        const resolved = await RobloxAPI.resolveUsernameDetailed(username);
+
+        if (resolved.networkFail) {
+          consecutiveNetworkFail++;
+
+          const miss = document.createElement("div");
+          miss.className = "verify-card missing";
+          miss.innerHTML = `
+            <div class="card-head">
+              <div class="avatar"><img src="${avatarUrl(username)}" alt=""></div>
+              <div>
+                <div class="name">${escapeHtml(username)}</div>
+                <div class="meta">API/proxy indisponível nesta verificação.</div>
+              </div>
+            </div>
+          `;
+          resultsEl.appendChild(miss);
+
+          if (consecutiveNetworkFail >= 3) {
+            progressEl.textContent = "Parado: muitos falhas de proxy/API. Teste os proxies no Painel.";
+            UI.log("Verificação interrompida por falhas consecutivas de proxy/API.", "error");
+            break;
+          }
+
+          await sleep(500);
+          continue;
+        }
+
+        consecutiveNetworkFail = 0;
+
+        if (!resolved.user) {
+          const miss = document.createElement("div");
+          miss.className = "verify-card missing";
+          miss.innerHTML = `
+            <div class="card-head">
+              <div class="avatar"><img src="${avatarUrl(username)}" alt=""></div>
+              <div>
+                <div class="name">${escapeHtml(username)}</div>
+                <div class="meta">Conta não existe no Roblox.</div>
+              </div>
+            </div>
+          `;
+          resultsEl.appendChild(miss);
+          await sleep(450);
+          continue;
+        }
+
+        const user = resolved.user;
+        const createdDate = user.created ? new Date(user.created) : null;
+        const year = createdDate ? createdDate.getFullYear() : null;
+
+        if (yearFilter > 0 && (!year || year > yearFilter)) {
+          const skip = document.createElement("div");
+          skip.className = "verify-card missing";
+          skip.innerHTML = `
+            <div class="card-head">
+              <div class="avatar"><img src="${avatarUrl(user.name || username)}" alt=""></div>
+              <div>
+                <div class="name">${escapeHtml(user.name || username)}</div>
+                <div class="meta">
+                  Existe, mas ${year ? `criado em ${year}` : "sem data pública"}
+                  ${yearFilter ? ` • filtro ≤ ${yearFilter}` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+          resultsEl.appendChild(skip);
+          await sleep(450);
+          continue;
+        }
+
+        found++;
+        state.profiles++;
+        if (year && year < 2016) state.legacy++;
+
+        const [avatar, collectibles, hats] = await Promise.all([
+          RobloxAPI.getThumbnail(user.id),
+          RobloxAPI.getCollectibles(user.id),
+          RobloxAPI.getHats(user.id)
+        ]);
+
+        const inv = computeInventoryValue(collectibles);
+        const verified = detectVerifiedHat(hats, collectibles);
+        const ageYears = createdDate ? ((Date.now() - createdDate) / (1000 * 60 * 60 * 24 * 365)).toFixed(1) : "?";
+        const probable = PasswordLab.generateWordlist(user.name || username, 60).slice(0, 12);
+
+        state.rap += inv.rap;
+        UI.updateStats();
+
+        const card = document.createElement("div");
+        card.className = "verify-card exists";
+        card.innerHTML = `
+          <div class="card-head">
+            <div class="avatar"><img src="${avatar || avatarUrl(user.name || username)}" alt=""></div>
+            <div>
+              <div class="name">
+                ${escapeHtml(user.name || username)}
+                ${year && year < 2016 ? '<span class="badge badge-legacy">LEGADO</span>' : ""}
+              </div>
+              <div class="meta">
+                @${escapeHtml(user.displayName || "-")} • ID: ${escapeHtml(String(user.id || "-"))} •
+                Criado ${createdDate ? createdDate.toLocaleDateString("pt-BR") : "N/A"} (${escapeHtml(String(ageYears))}a)
+              </div>
+            </div>
+          </div>
+
+          <div class="fields">
+            <div class="field">
+              <div class="field-label">RAP Limiteds</div>
+              <div class="field-value gold">${inv.rap.toLocaleString("pt-BR")}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Limiteds</div>
+              <div class="field-value">${inv.limited}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Chapéu E-mail Verificado</div>
+              <div class="field-value ${verified ? "bool-true" : "bool-false"}">${verified ? "True" : "False"}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Gastos Robux (estimativa)</div>
+              <div class="field-value gold">${inv.spendEstimate.toLocaleString("pt-BR")}</div>
+            </div>
+          </div>
+
+          <div class="summary">
+            <strong>Summary:</strong>
+            ${user.description ? escapeHtml(user.description) : "Sem bio pública."}
+            <div class="note">Fonte: users.roblox.com + inventory.roblox.com. Dados públicos apenas.</div>
+          </div>
+
+          <div class="ai-section">
+            <strong style="color: var(--gold);">Padrões previsíveis de senha — educacional</strong>
+            <div class="tag-list">
+              ${probable.map((p) => `<span class="tag gold">${escapeHtml(p)}</span>`).join("")}
+            </div>
+            <div class="note">
+              Isto é análise local de previsibilidade. Não testa login, não ataca contas e não valida credenciais reais.
+              Estimativa de gastos usa RAP público do inventário como proxy; o total real gasto não é exposto pela API.
+            </div>
+          </div>
+        `;
+
+        resultsEl.appendChild(card);
+
+        UI.log(
+          `Encontrada: ${user.name || username} • RAP ${inv.rap} • Limiteds ${inv.limited} • Verificado ${verified}`,
+          "success"
+        );
+
+        await sleep(550);
+      }
+
+      progressEl.textContent = `Concluído: ${checked} checadas, ${found} contas existentes.`;
+      btn.disabled = false;
+
+      state.searches++;
+      UI.updateStats();
+      UI.log(`Contas antigas: ${found} existentes de ${checked} checadas.`, found ? "success" : "warn");
+    });
+
+    // AI Pattern
+    document.getElementById("btnAI").addEventListener("click", () => {
+      const input = document.getElementById("aiInput").value.trim();
+      if (!input) return UI.toast("Digite um username/padrão.", "warn");
+
+      const analysis = AIEngine.analyzeUsername(input);
+      const output = document.getElementById("aiOutput");
+
+      output.innerHTML = `
+        <div class="ai-box">
+          <div class="ai-title">🧠 Análise de IA</div>
+
+          <div class="ai-section">
+            <strong>Resumo</strong>
+            <div class="value-grid">
+              <div class="value-item">
+                <div class="value-item-value">${analysis.length}</div>
+                <div class="value-item-label">Caracteres</div>
+              </div>
+              <div class="value-item">
+                <div class="value-item-value">${analysis.entropy.toFixed(2)}</div>
+                <div class="value-item-label">Entropia</div>
+              </div>
+              <div class="value-item">
+                <div class="value-item-value">${analysis.predictability}%</div>
+                <div class="value-item-label">Previsibilidade</div>
+              </div>
+              <div class="value-item">
+                <div class="value-item-value">${analysis.patterns.length}</div>
+                <div class="value-item-label">Padrões</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ai-section">
+            <strong>Fatos</strong>
+            <ul style="margin-left: 1.25rem; margin-top: 0.5rem;">
+              ${analysis.facts.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="ai-section">
+            <strong>Padrões</strong>
+            <div class="tag-list">
+              ${analysis.patterns.map((p) => `<span class="tag">${escapeHtml(p)}</span>`).join("") || '<span class="tag">Nenhum</span>'}
+            </div>
+          </div>
+
+          ${analysis.hypotheses.length ? `
+            <div class="ai-section">
+              <strong style="color: var(--gold);">Hipóteses</strong>
+              <ul style="margin-left: 1.25rem; margin-top: 0.5rem;">
+                ${analysis.hypotheses.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      UI.log(`Análise de IA concluída para "${input}".`, "success");
+    });
+
+    // Password Lab
+    document.getElementById("btnPwdAnalyze").addEventListener("click", () => {
+      const target = document.getElementById("pwdTarget").value.trim();
+      const test = document.getElementById("pwdTest").value.trim();
+
+      if (!target || !test) return UI.toast("Preencha username fictício e senha fictícia.", "warn");
+
+      const wordlist = PasswordLab.generateWordlist(target, 1000);
+      const evalResult = PasswordLab.evaluate(test, wordlist);
+      const analysis = PasswordLab.analyze(test);
+
+      const output = document.getElementById("pwdOutput");
+
+      output.innerHTML = `
+        <div class="panel">
+          <div class="panel-title">🔐 Resultado</div>
+
+          <div class="summary">
+            <strong>Username fictício:</strong> ${escapeHtml(target)}<br>
+            <strong>Senha testada:</strong> ${"*".repeat(test.length)}<br>
+            <strong>Wordlist educacional:</strong> ${wordlist.length} entradas
+          </div>
+
+          <div class="password-result ${evalResult.matched ? "match" : evalResult.partial.length ? "partial" : ""}">
+            <strong>
+              ${evalResult.matched ? "✓ Previsto pela wordlist" : evalResult.partial.length ? "⚠ Parcialmente relacionado" : "— Fora da wordlist"}
+            </strong>
+            <div class="note">
+              Exatas: ${evalResult.exact.length} • Parciais: ${evalResult.partial.length}
+            </div>
+          </div>
+
+          ${evalResult.exact.length ? `
+            <div class="ai-section" style="margin-top: 1rem;">
+              <strong>Exatas</strong>
+              <div class="tag-list">
+                ${evalResult.exact.map((m) => `<span class="tag green">${escapeHtml(m)}</span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          ${evalResult.partial.length ? `
+            <div class="ai-section" style="margin-top: 1rem;">
+              <strong>Parciais</strong>
+              <div class="tag-list">
+                ${evalResult.partial.map((m) => `<span class="tag gold">${escapeHtml(m)}</span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">📊 Análise de Força</div>
+
+          <div class="fields">
+            <div class="field">
+              <div class="field-label">Força</div>
+              <div class="field-value" style="color: ${analysis.strengthColor};">${escapeHtml(analysis.strength)}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Comprimento</div>
+              <div class="field-value">${analysis.length}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Entropia</div>
+              <div class="field-value">${analysis.entropy.toFixed(2)} bits</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Pool</div>
+              <div class="field-value">
+                ${(analysis.hasLower ? 26 : 0) + (analysis.hasUpper ? 26 : 0) + (analysis.hasNum ? 10 : 0) + (analysis.hasSpecial ? 32 : 0)}
+              </div>
+            </div>
+          </div>
+
+          <div class="ai-section">
+            <strong>Classes</strong>
+            <div class="tag-list">
+              ${analysis.hasLower ? '<span class="tag green">minúsculas</span>' : '<span class="tag">sem minúsculas</span>'}
+              ${analysis.hasUpper ? '<span class="tag green">maiúsculas</span>' : '<span class="tag">sem maiúsculas</span>'}
+              ${analysis.hasNum ? '<span class="tag green">números</span>' : '<span class="tag">sem números</span>'}
+              ${analysis.hasSpecial ? '<span class="tag green">especiais</span>' : '<span class="tag">sem especiais</span>'}
+            </div>
+          </div>
+
+          ${analysis.patterns.length ? `
+            <div class="ai-section">
+              <strong>Padrões fracos</strong>
+              <div class="tag-list">
+                ${analysis.patterns.map((p) => `<span class="tag red">${escapeHtml(p)}</span>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      UI.log(`Lab de senhas: análise concluída.`, "success");
+    });
+
+    document.getElementById("btnPwdWordlist").addEventListener("click", () => {
+      const target = document.getElementById("pwdTarget").value.trim();
+      if (!target) return UI.toast("Digite um username fictício.", "warn");
+
+      const wordlist = PasswordLab.generateWordlist(target, 1000);
+      const output = document.getElementById("pwdOutput");
+
+      output.innerHTML = `
+        <div class="panel">
+          <div class="panel-title">📊 Wordlist Educacional</div>
+          <div class="summary">
+            Base: <strong>${escapeHtml(target)}</strong><br>
+            Total: <strong>${wordlist.length}</strong> entradas • exibindo primeiras 80
+          </div>
+          <div class="tag-list">
+            ${wordlist.slice(0, 80).map((w) => `<span class="tag">${escapeHtml(w)}</span>`).join("")}
+          </div>
+          <div class="note">Lista local para estudo de previsibilidade. Não usar contra contas reais.</div>
+        </div>
+      `;
+
+      UI.log(`Wordlist gerada: ${wordlist.length} entradas.`, "info");
+    });
+
+    // Proxy status
+    async function checkAPIStatus() {
+      const statusEl = document.getElementById("apiStatus");
+      const tableEl = document.getElementById("proxyTable");
+      if (!statusEl) return;
+
+      statusEl.innerHTML = `<span class="spinner"></span> Testando proxies...`;
+      if (tableEl) tableEl.style.display = "none";
+
+      const testUrl = "https://users.roblox.com/v1/users/1";
+      const list = getProxies();
+      const results = [];
+      let successName = null;
+
+      for (const proxy of list) {
+        const start = performance.now();
+
+        try {
+          const resp = await fetchWithTimeout(proxy.build(testUrl), 8000);
+          const latency = Math.round(performance.now() - start);
+
+          if (resp.ok) {
+            const text = await resp.text();
+            try {
+              JSON.parse(text);
+              results.push({ name: proxy.name, ok: true, latency, note: "OK" });
+              if (!successName) successName = proxy.name;
+            } catch {
+              results.push({ name: proxy.name, ok: false, latency, note: "resposta não é JSON" });
+            }
+          } else {
+            results.push({ name: proxy.name, ok: false, latency, note: "HTTP " + resp.status });
+          }
+        } catch (err) {
+          results.push({
+            name: proxy.name,
+            ok: false,
+            latency: Math.round(performance.now() - start),
+            note: err.name || "erro"
+          });
+        }
+      }
+
+      if (successName) activeProxyName = successName;
+
+      const okCount = results.filter((r) => r.ok).length;
+
+      if (okCount > 0) {
+        statusEl.innerHTML = `
+          <span style="color: var(--green);">✓ ${okCount}/${results.length} proxies OK</span>
+          • ativo: <strong>${escapeHtml(activeProxyName || successName)}</strong>
+        `;
+      } else {
+        statusEl.innerHTML = `
+          <span style="color: var(--red);">✗ Todos os proxies falharam</span>
+          • use proxy próprio ou hospede em HTTPS/local server
+        `;
+      }
+
+      if (tableEl) {
+        tableEl.style.display = "block";
+        tableEl.innerHTML = results
+          .map((r) => `
+            <div style="display:block; margin:0.25rem 0; color:${r.ok ? "var(--green)" : "var(--red)"};">
+              ${escapeHtml(r.name)}: ${r.ok ? "OK" : "FALHOU"} • ${r.latency}ms • ${escapeHtml(r.note)}
+            </div>
+          `)
+          .join("");
+      }
+
+      UI.log(`Status API: ${okCount}/${results.length} proxies OK.`, okCount ? "success" : "error");
+    }
+
+    document.getElementById("btnTestProxies").addEventListener("click", checkAPIStatus);
+
+    document.getElementById("customProxy").addEventListener("change", () => {
+      activeProxyName = null;
+      checkAPIStatus();
+    });
+
+    checkAPIStatus();
+    setInterval(checkAPIStatus, 90000);
+
+    UI.log("Engine carregada. Sirva via HTTP/HTTPS local para funcionar direito.", "success");
+  </script>
+</body>
+</html>
